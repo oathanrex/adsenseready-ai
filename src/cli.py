@@ -7,6 +7,11 @@ import json
 import argparse
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 # Add project root to sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -93,7 +98,7 @@ Examples:
     args = parser.parse_args()
 
     try:
-        build_profile_config(args)
+        profile, profile_overrides = build_profile_config(args)
     except (ValueError, OSError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
 
@@ -107,8 +112,6 @@ Examples:
             print(art)
         return
 
-    profile, profile_overrides = build_profile_config(args)
-
     def new_auditor():
         return AdSenseAuditor(
             profile=profile,
@@ -118,7 +121,7 @@ Examples:
 
     if args.badge and args.url:
         auditor = new_auditor()
-        rep = auditor.audit_site(args.url)
+        rep = auditor.audit_site(args.url, max_crawl_pages=args.crawl_depth)
         svg = generate_svg_badge(rep.normalized_score, rep.verdict)
         with open(args.badge, "w", encoding="utf-8") as f:
             f.write(svg)
@@ -145,35 +148,29 @@ Examples:
         sys.exit(1)
 
     auditor = new_auditor()
-    print(f"[*] Crawling and auditing target site: {args.url} ...")
+    print(f"[*] Crawling and auditing target site: {args.url} ...", file=sys.stderr if args.format == "json" and not args.output else sys.stdout)
     report = auditor.audit_site(args.url, max_crawl_pages=args.crawl_depth)
+    emit_report(report, args.format, args.output)
 
-    if args.format == "terminal":
+
+def emit_report(report, out_format="terminal", output_file=None):
+    """Render an AuditReport in terminal, markdown, html, or json format."""
+    if out_format == "terminal":
         AuditReporter.render_terminal(report)
-    elif args.format == "markdown":
-        md = AuditReporter.to_markdown(report)
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                f.write(md)
-            print(f"[✓] Markdown report successfully written to {args.output}")
-        else:
-            print(md)
-    elif args.format == "html":
-        ht = AuditReporter.to_html(report)
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                f.write(ht)
-            print(f"[✓] Interactive HTML report successfully written to {args.output}")
-        else:
-            print(ht)
-    elif args.format == "json":
-        js = AuditReporter.to_json(report)
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                f.write(js)
-            print(f"[✓] JSON report successfully written to {args.output}")
-        else:
-            print(js)
+        return
+    serializers = {
+        "markdown": ("Markdown", AuditReporter.to_markdown),
+        "html": ("Interactive HTML", AuditReporter.to_html),
+        "json": ("JSON", AuditReporter.to_json),
+    }
+    label, fn = serializers[out_format]
+    rendered = fn(report)
+    if output_file:
+        with open(output_file, "w", encoding="utf-8") as f:
+            f.write(rendered)
+        print(f"[✓] {label} report successfully written to {output_file}")
+    else:
+        print(rendered)
 
 
 def run_content_fix(source: str, topic: str, author: str, out_format: str, output_file: str):
@@ -233,18 +230,9 @@ def run_content_fix(source: str, topic: str, author: str, out_format: str, outpu
 def run_demo(out_format="terminal", output_file=None, auditor=None):
     from tests.mock_sites.sample_data import READY_SITE_HTML
     auditor = auditor or AdSenseAuditor()
-    print("[*] Running demonstration audit on High-Quality Ready Site...")
+    print("[*] Running demonstration audit on High-Quality Ready Site...", file=sys.stderr if out_format == "json" and not output_file else sys.stdout)
     report = auditor.audit_site("https://demotechjournal.com", mock_html=READY_SITE_HTML)
-    if out_format == "terminal":
-        AuditReporter.render_terminal(report)
-    elif out_format == "markdown":
-        md = AuditReporter.to_markdown(report)
-        if output_file:
-            with open(output_file, "w", encoding="utf-8") as f:
-                f.write(md)
-            print(f"[✓] Demo Markdown report written to {output_file}")
-        else:
-            print(md)
+    emit_report(report, out_format, output_file)
 
 
 if __name__ == "__main__":

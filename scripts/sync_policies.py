@@ -14,8 +14,13 @@ import hashlib
 import xml.etree.ElementTree as ET
 import urllib.request
 import urllib.error
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 POLICIES_DIR = BASE_DIR / "policies"
@@ -83,7 +88,7 @@ def sync():
 
     if not SOURCES_FILE.exists():
         print(f"[-] Sources file not found at {SOURCES_FILE}")
-        sys.exit(1)
+        return 1
 
     with open(SOURCES_FILE, "r", encoding="utf-8") as f:
         sources_data = json.load(f)
@@ -120,17 +125,18 @@ def sync():
                     new_alerts.extend(alerts[:2])
 
             src["last_hash"] = result["hash"]
-            src["last_checked"] = datetime.utcnow().isoformat() + "Z"
+            src["last_checked"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         else:
             print(f"    Warning: Probe skipped ({result['error']}) - using cached rules.")
 
     # Update sources metadata
-    sources_data["last_synced"] = datetime.utcnow().isoformat() + "Z"
+    sources_data["last_synced"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     with open(SOURCES_FILE, "w", encoding="utf-8") as f:
         json.dump(sources_data, f, indent=2)
 
-    now_iso = datetime.utcnow().isoformat() + "Z"
-    today_str = datetime.utcnow().strftime("%Y-%m-%d")
+    now_dt = datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat().replace("+00:00", "Z")
+    today_str = now_dt.strftime("%Y-%m-%d")
 
     if changes_detected or new_alerts:
         print("\n[!] Significant Google policy updates detected! Updating ruleset...")

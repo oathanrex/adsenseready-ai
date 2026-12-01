@@ -3,6 +3,7 @@ AdSenseReady-AI: Model Context Protocol (MCP) Server
 Allows Claude Desktop, Cursor, Antigravity, and any MCP client to use AdSenseReady-AI as a native tool.
 """
 
+import contextlib
 import sys
 import json
 import os
@@ -285,7 +286,9 @@ def handle_call_tool(name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
             ]
         }
     elif name == "evaluate_web_app_monetization":
-        url = arguments.get("url", "")
+        url = (arguments.get("url") or "").strip()
+        if url and not url.startswith(("http://", "https://")):
+            url = f"https://{url}"
         auditor = AdSenseAuditor()
         html, _, _ = auditor.fetch_url(url)
         if not html:
@@ -310,6 +313,7 @@ def main():
         line = line.strip()
         if not line:
             continue
+        req_id = None
         try:
             req = json.loads(line)
             req_id = req.get("id")
@@ -339,7 +343,9 @@ def main():
             elif method == "tools/call":
                 tool_name = params.get("name")
                 tool_args = params.get("arguments", {})
-                result = handle_call_tool(tool_name, tool_args)
+                # Never let helper print()s corrupt the JSON-RPC stdout stream
+                with contextlib.redirect_stdout(sys.stderr):
+                    result = handle_call_tool(tool_name, tool_args)
                 resp = {
                     "jsonrpc": "2.0",
                     "id": req_id,
@@ -361,7 +367,7 @@ def main():
         except Exception as e:
             err_resp = {
                 "jsonrpc": "2.0",
-                "id": None,
+                "id": req_id,
                 "error": {
                     "code": -32603,
                     "message": f"Internal MCP server error: {str(e)}"

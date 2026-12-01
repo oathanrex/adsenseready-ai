@@ -4,6 +4,9 @@ AdSenseReady-AI: Dynamic SVG Badge Generator
 Generates crisp, Retina-ready SVG status badges for websites, GitHub READMEs, and portfolios.
 """
 
+import html
+
+
 def generate_svg_badge(score: float, status_label: str = "Ready") -> str:
     """Creates a Shields-style SVG badge representing AdSense readiness score."""
     int_score = int(score)
@@ -18,7 +21,7 @@ def generate_svg_badge(score: float, status_label: str = "Ready") -> str:
     elif status_label == "REJECTION_GUARANTEED":
         clean_label = "Action Req"
 
-    text_right = f"{int_score}/100 {clean_label}"
+    text_right = html.escape(f"{int_score}/100 {clean_label}", quote=True)
 
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="180" height="24" viewBox="0 0 180 24" role="img" aria-label="AdSense Readiness: {int_score}/100">
   <linearGradient id="b" x2="0" y2="100%">

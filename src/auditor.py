@@ -6,6 +6,9 @@ import os
 import re
 import sys
 import json
+import html as html_lib
+import ipaddress
+import socket
 import time
 import urllib.request
 import urllib.parse
@@ -14,6 +17,55 @@ from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional, Tuple
 
 import urllib.error
+
+MAX_RESPONSE_BYTES = 2 * 1024 * 1024  # 2 MB cap per fetched page
+
+
+def _is_disallowed_ip(ip_str: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(ip_str)
+    except ValueError:
+        return True
+    return (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+    )
+
+
+def validate_public_http_url(url: str, allow_private_hosts: bool = False) -> Tuple[bool, Optional[str]]:
+    """Validate that url is http/https and does not target local/private network addresses."""
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return False, "Only http:// and https:// URLs with a valid host are allowed."
+    hostname = parsed.hostname
+    if not hostname:
+        return False, "URL is missing a hostname."
+    if allow_private_hosts:
+        return True, None
+    if hostname.lower() in ("localhost", "localhost.localdomain"):
+        return False, f"Blocked non-public host: {hostname}"
+    try:
+        # Check literal IP first
+        if _is_disallowed_ip(hostname):
+            return False, f"Blocked non-public IP address: {hostname}"
+    except Exception:
+        pass
+    try:
+        infos = socket.getaddrinfo(hostname, None)
+        for info in infos:
+            addr = info[4][0]
+            # Strip IPv6 scope id if present
+            addr_clean = addr.split("%", 1)[0]
+            if _is_disallowed_ip(addr_clean):
+                return False, f"Blocked non-public resolved address for {hostname}"
+    except socket.gaierror:
+        # Let urllib surface DNS resolution failure naturally
+        pass
+    return True, None
 
 from .models import AuditReport, PillarResult, CheckResult, CheckStatus, Severity
 from .profiles import resolve_thresholds
@@ -53,7 +105,9 @@ class AdSenseAuditor:
         profile: Optional[str] = None,
         thresholds: Optional[Dict[str, Any]] = None,
         strict: bool = False,
+        allow_private_hosts: bool = False,
     ):
+        self.allow_private_hosts = allow_private_hosts
         self.rules_path = rules_path or RULES_PATH
         self.rules = self._load_rules()
         strict_score = self.rules.get("strict_mode_threshold") if strict else None
@@ -82,11 +136,19 @@ class AdSenseAuditor:
 
     def fetch_url(self, url: str, timeout: int = 10) -> Tuple[Optional[str], float, Optional[str]]:
         """Fetches page content, measures response latency, and returns content, latency, and error."""
+        ok, reason = validate_public_http_url(url, allow_private_hosts=self.allow_private_hosts)
+        if not ok:
+            return None, 0.0, reason
         start_t = time.time()
         req = urllib.request.Request(url, headers=self.session_headers)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                raw_bytes = resp.read()
+                final_ok, final_reason = validate_public_http_url(
+                    resp.geturl(), allow_private_hosts=self.allow_private_hosts
+                )
+                if not final_ok:
+                    return None, 0.0, final_reason
+                raw_bytes = resp.read(MAX_RESPONSE_BYTES)
                 latency = round(time.time() - start_t, 2)
                 # Decode
                 try:
@@ -105,6 +167,9 @@ class AdSenseAuditor:
         followed (which is what fetch_url / most crawlers report), which can
         silently hide stale/legacy/non-canonical entries sitting in a sitemap.
         """
+        ok, reason = validate_public_http_url(url, allow_private_hosts=self.allow_private_hosts)
+        if not ok:
+            return None, None, reason
         opener = urllib.request.build_opener(_NoRedirectHandler)
         req = urllib.request.Request(url, headers=self.session_headers)
         try:
@@ -210,7 +275,7 @@ class AdSenseAuditor:
         else:
             homepage_html, latency, err = self.fetch_url(target_url)
             if not homepage_html:
-                homepage_html = f"<html><head><title>Offline Analysis</title></head><body>Offline/Error: {err}</body></html>"
+                homepage_html = f"<html><head><title>Offline Analysis</title></head><body>Offline/Error: {html_lib.escape(str(err))}</body></html>"
                 latency = 5.0
 
         # 2. Extract Internal Links & Sitemaps

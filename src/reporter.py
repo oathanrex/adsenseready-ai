@@ -3,6 +3,7 @@ AdSenseReady-AI: Report Generator
 Produces Rich Terminal Output, Clean Markdown Artifacts, and Structured JSON.
 """
 
+import html as html_lib
 import json
 from typing import Dict, Any
 from .models import AuditReport, CheckStatus, Severity
@@ -146,12 +147,13 @@ class AuditReporter:
                 if c.fix_recommendation and c.status != CheckStatus.PASS:
                     md.append(f"  - *Fix:* {c.fix_recommendation}")
 
-        md.append("\n---\n*Report generated automatically by [AdSenseReady-AI](https://github.com/your-username/adsense-readiness-skill).*")
+        md.append("\n---\n*Report generated automatically by [AdSenseReady-AI](https://github.com/oathanrex/adsenseready-ai).*")
         return "\n".join(md)
 
     @staticmethod
     def to_html(report: AuditReport) -> str:
         """Generates a modern, standalone HTML Executive Dashboard Report."""
+        esc = lambda v: html_lib.escape(str(v or ""), quote=True)
         status_color = "#10b981" if report.verdict == "APPROVED_READY" else ("#f59e0b" if report.verdict == "AT_RISK" else "#ef4444")
         score = int(report.normalized_score)
         
@@ -163,13 +165,13 @@ class AuditReporter:
             for c in p.checks:
                 icon = "✓" if c.status == CheckStatus.PASS else ("⚠" if c.status == CheckStatus.WARNING else "✕")
                 icon_color = "#10b981" if c.status == CheckStatus.PASS else ("#f59e0b" if c.status == CheckStatus.WARNING else "#ef4444")
-                rec_html = f"<div class='fix-tip'><strong>Action:</strong> {c.fix_recommendation}</div>" if c.fix_recommendation and c.status != CheckStatus.PASS else ""
+                rec_html = f"<div class='fix-tip'><strong>Action:</strong> {esc(c.fix_recommendation)}</div>" if c.fix_recommendation and c.status != CheckStatus.PASS else ""
                 checks_list.append(f"""
                 <li class="check-item">
                     <span class="check-icon" style="color: {icon_color}; font-weight: bold;">{icon}</span>
                     <div class="check-text">
-                        <div class="check-name"><strong>{c.name}</strong> <span class="pts">({c.score:.1f}/{c.max_score:.1f} pts)</span></div>
-                        <div class="check-desc">{c.details}</div>
+                        <div class="check-name"><strong>{esc(c.name)}</strong> <span class="pts">({c.score:.1f}/{c.max_score:.1f} pts)</span></div>
+                        <div class="check-desc">{esc(c.details)}</div>
                         {rec_html}
                     </div>
                 </li>
@@ -178,7 +180,7 @@ class AuditReporter:
             cards_html.append(f"""
             <div class="pillar-card">
                 <div class="pillar-header">
-                    <h3>{p.name}</h3>
+                    <h3>{esc(p.name)}</h3>
                     <span class="pillar-badge" style="background: {badge_color}22; color: {badge_color}; border: 1px solid {badge_color};">
                         {p.percentage}% ({p.earned_score:.1f}/{p.max_score:.1f} pts)
                     </span>
@@ -199,9 +201,9 @@ class AuditReporter:
             for b in report.all_blockers:
                 b_items.append(f"""
                 <div class="blocker-box">
-                    <h4>✕ {b.name}</h4>
-                    <p>{b.details}</p>
-                    {f'<p class="fix-box"><strong>Fix Required:</strong> {b.fix_recommendation}</p>' if b.fix_recommendation else ''}
+                    <h4>✕ {esc(b.name)}</h4>
+                    <p>{esc(b.details)}</p>
+                    {f'<p class="fix-box"><strong>Fix Required:</strong> {esc(b.fix_recommendation)}</p>' if b.fix_recommendation else ''}
                 </div>
                 """)
             blockers_html = f"""
@@ -217,21 +219,21 @@ class AuditReporter:
             action_items.append(f"""
             <li class="action-item">
                 <input type="checkbox" id="act-{i}">
-                <label for="act-{i}"><strong>Step {i}:</strong> {act}</label>
+                <label for="act-{i}"><strong>Step {i}:</strong> {esc(act)}</label>
             </li>
             """)
 
         cms_html = ""
         if report.cms_info:
             cms_name = report.cms_info.get("cms", "Unknown")
-            cms_html = f"<div class='cms-tag'>Detected CMS: <strong>{cms_name}</strong></div>"
+            cms_html = f"<div class='cms-tag'>Detected CMS: <strong>{esc(cms_name)}</strong></div>"
 
         html_template = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AdSense Readiness Executive Report - {report.target_url}</title>
+    <title>AdSense Readiness Executive Report - {esc(report.target_url)}</title>
     <style>
         :root {{
             --bg: #0f172a;
@@ -361,8 +363,8 @@ class AuditReporter:
         <header class="report-hero">
             <div class="hero-info">
                 <p>Official Readiness Audit Evaluation</p>
-                <h1>{report.target_url}</h1>
-                <p>Audited on {report.timestamp[:10]} | Google Policy Ruleset: <strong>v{report.policy_version}</strong></p>
+                <h1>{esc(report.target_url)}</h1>
+                <p>Audited on {esc(report.timestamp[:10])} | Google Policy Ruleset: <strong>v{esc(report.policy_version)}</strong></p>
                 {cms_html}
             </div>
             <div class="score-circle">
@@ -372,7 +374,7 @@ class AuditReporter:
         </header>
 
         <div class="verdict-banner">
-            Verdict: {report.summary_verdict}
+            Verdict: {esc(report.summary_verdict)}
         </div>
 
         {blockers_html}

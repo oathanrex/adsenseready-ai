@@ -3,6 +3,7 @@ AdSenseReady-AI: Lightweight Embedded Web Dashboard Server
 Runs an instant browser UI for entering website URLs and viewing visual audit reports.
 """
 
+import html
 import sys
 import json
 import urllib.parse
@@ -13,7 +14,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.auditor import AdSenseAuditor
+from src.auditor import AdSenseAuditor, validate_public_http_url
+from src.profiles import PROFILES
 from src.reporter import AuditReporter
 
 INDEX_HTML = """<!DOCTYPE html>
@@ -118,16 +120,34 @@ class AuditDashboardHandler(BaseHTTPRequestHandler):
             self.wfile.write(INDEX_HTML.encode("utf-8"))
         elif parsed.path == "/audit":
             qs = urllib.parse.parse_qs(parsed.query)
-            url = qs.get("url", [""])[0]
+            url = qs.get("url", [""])[0].strip()
+            profile = qs.get("profile", ["blog"])[0].strip()
             if not url:
                 self.send_response(400)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
                 self.end_headers()
                 self.wfile.write(b"Error: URL parameter required.")
                 return
 
+            if profile not in PROFILES:
+                self.send_response(400)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(f"<h2>Invalid Profile</h2><p>{html.escape(profile)}</p>".encode("utf-8"))
+                return
+
+            target = url if url.startswith(("http://", "https://")) else f"https://{url}"
+            ok, reason = validate_public_http_url(target)
+            if not ok:
+                self.send_response(400)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(f"<h2>Invalid Target URL</h2><p>{html.escape(reason or 'Blocked URL')}</p>".encode("utf-8"))
+                return
+
             try:
-                auditor = AdSenseAuditor(profile=qs.get("profile", ["blog"])[0])
-                report = auditor.audit_site(url)
+                auditor = AdSenseAuditor(profile=profile)
+                report = auditor.audit_site(target)
                 html_report = AuditReporter.to_html(report)
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -137,16 +157,16 @@ class AuditDashboardHandler(BaseHTTPRequestHandler):
                 self.send_response(500)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.end_headers()
-                self.wfile.write(f"<h2>Audit Error:</h2><p>{str(e)}</p>".encode("utf-8"))
+                self.wfile.write(f"<h2>Audit Error:</h2><p>{html.escape(str(e))}</p>".encode("utf-8"))
         else:
             self.send_response(404)
             self.end_headers()
 
 
-def start_server(port: int = 8080):
-    server = HTTPServer(("0.0.0.0", port), AuditDashboardHandler)
+def start_server(port: int = 8080, host: str = "127.0.0.1"):
+    server = HTTPServer((host, port), AuditDashboardHandler)
     print("=" * 60)
-    print(f" 🚀 AdSenseReady-AI Web Studio running at: http://localhost:{port}")
+    print(f" 🚀 AdSenseReady-AI Web Studio running at: http://{host}:{port}")
     print(" Press Ctrl+C to stop the server.")
     print("=" * 60)
     try:
