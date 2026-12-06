@@ -1,5 +1,18 @@
 [
   {
+    "version": "2026.11.4",
+    "date": "2026-12-06",
+    "author": "Dynamic PolicySync Engine",
+    "summary": "Automated sync detected updates across Google Publisher Policy endpoints. Latest: 'Build your audience and measure performance with new Search updates'",
+    "rules_updated": [
+      "synced_all_pillars"
+    ],
+    "announcements_tracked": [
+      "Build your audience and measure performance with new Search updates",
+      "400 publications are now partnering with us on our News AI pilot program."
+    ]
+  },
+  {
     "version": "2026.11.3",
     "date": "2026-11-22",
     "author": "Dynamic PolicySync Engine",
