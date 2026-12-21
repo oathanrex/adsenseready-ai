@@ -227,4 +227,38 @@ class AdLayoutChecker:
             pillar.earned_score += 0.5
         pillar.max_score += 2.0
 
+        # 7. Advisory: Late-2026 Video Inventory Restrictions (controls visibility)
+        video_tags = re.findall(r'<video\b[^>]*>', homepage_html, re.IGNORECASE)
+        if video_tags:
+            missing_controls = [t for t in video_tags if not re.search(r'\bcontrols\b', t, re.IGNORECASE)]
+            has_sticky_video = any(k in lower_html for k in ["sticky-video", "floating-video"])
+            if not missing_controls and not has_sticky_video:
+                pillar.checks.append(CheckResult(
+                    id="video_inventory_compliance",
+                    name="Video Inventory & Player Controls Compliance",
+                    status=CheckStatus.PASS,
+                    severity=Severity.LOW,
+                    score=0.0,
+                    max_score=0.0,
+                    details=f"Advisory: {len(video_tags)} <video> tag(s) expose native controls with no risky sticky-player markers detected.",
+                    doc_url="https://support.google.com/adsense/answer/10502938"
+                ))
+            else:
+                reasons = []
+                if missing_controls:
+                    reasons.append(f"{len(missing_controls)}/{len(video_tags)} <video> tag(s) omit the 'controls' attribute")
+                if has_sticky_video:
+                    reasons.append("sticky/floating video class marker detected")
+                pillar.checks.append(CheckResult(
+                    id="video_inventory_compliance",
+                    name="Video Inventory & Player Controls Compliance",
+                    status=CheckStatus.WARNING,
+                    severity=Severity.MEDIUM,
+                    score=0.0,
+                    max_score=0.0,
+                    details=f"Advisory: Verify late-2026 Google Video Inventory Restrictions ({'; '.join(reasons)}).",
+                    fix_recommendation="Keep play/pause/mute/skip controls accessible and unobstructed unless hidden by explicit user interaction.",
+                    doc_url="https://support.google.com/adsense/answer/10502938"
+                ))
+
         return pillar

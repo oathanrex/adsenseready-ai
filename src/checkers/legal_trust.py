@@ -299,4 +299,36 @@ class LegalTrustChecker:
             pillar.earned_score += 0.5
         pillar.max_score += 2.0
 
+        # 7. Advisory: U.S. State Privacy Laws & Universal Opt-Out (GPC / RDP)
+        gpc_markers = [
+            "global privacy control", "globalprivacycontrol", "universal opt-out",
+            "restricted data processing", "do not sell or share", "__gpp",
+            "us_privacy", "opt-out preference signal"
+        ]
+        gpc_corpus = (privacy_content + " " + all_html_text).lower()
+        gpc_hits = [m for m in gpc_markers if m in gpc_corpus]
+        if gpc_hits:
+            pillar.checks.append(CheckResult(
+                id="us_state_privacy_gpc",
+                name="U.S. State Privacy & Global Privacy Control (GPC/RDP)",
+                status=CheckStatus.PASS,
+                severity=Severity.LOW,
+                score=0.0,
+                max_score=0.0,
+                details=f"Advisory: U.S. state privacy / universal opt-out signal detected (matched: {', '.join(gpc_hits[:3])}).",
+                doc_url="https://support.google.com/adsense/answer/10502938"
+            ))
+        else:
+            pillar.checks.append(CheckResult(
+                id="us_state_privacy_gpc",
+                name="U.S. State Privacy & Global Privacy Control (GPC/RDP)",
+                status=CheckStatus.WARNING,
+                severity=Severity.LOW,
+                score=0.0,
+                max_score=0.0,
+                details="Advisory: No explicit Global Privacy Control (GPC), Universal Opt-Out, or Restricted Data Processing (RDP) notice detected for U.S. state privacy laws.",
+                fix_recommendation="If serving U.S. traffic, configure Google AdSense Privacy & Messaging U.S. state notices and mention GPC/Universal Opt-Out honoring in your Privacy Policy.",
+                doc_url="https://support.google.com/adsense/answer/10502938"
+            ))
+
         return pillar
