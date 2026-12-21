@@ -164,6 +164,7 @@ web studio has a profile selector.
 # Diagnose thin content and generate a 1200+ word expansion blueprint
 python -m src.cli --fix-content "https://mytechblog.com/my-short-article" --topic "Article Topic" --author "Editorial Team"
 ```
+> **Pair with [`human-article-writer`](https://github.com/oathanrex/human-article-writer):** Once AdSenseReady-AI flags thin content or AI fluff, draft/rewrite articles with `human-article-writer` and verify style + number provenance via `check_article.py` and `check_claims.py` before publishing.
 
 ### 4. Launch Local Web Studio
 ```bash
