@@ -75,7 +75,7 @@ def test_content_eeat_loads_rules_ai_markers_and_flags_placeholders():
         "So there you have it. [ADD YOUR EXAMPLE] TODO: add real benchmark.</p>"
         "</main></body></html>"
     )
-    res = checker.run("https://example.com", dirty_article, {"https://example.com/guide": dirty_article})
+    res = checker.run(["https://example.com/guide"], {"https://example.com/guide": dirty_article})
     ai_check = next(c for c in res.checks if c.id == "ai_filler_detection")
     assert ai_check.status == CheckStatus.FAIL
 
