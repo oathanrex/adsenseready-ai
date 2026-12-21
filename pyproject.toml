@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "adsenseready-ai"
-version = "2026.11.3"
+version = "2026.12.0"
 description = "7-pillar Google AdSense readiness audit CLI and MCP server for blogs, SaaS, and docs"
 readme = "README.md"
 authors = [

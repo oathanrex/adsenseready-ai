@@ -101,6 +101,17 @@ def sync():
 
     changes_detected = False
     new_alerts = []
+    seen_titles = set()
+    existing_changelog = []
+    if CHANGELOG_FILE.exists():
+        try:
+            with open(CHANGELOG_FILE, "r", encoding="utf-8") as f:
+                existing_changelog = json.load(f)
+            for entry in existing_changelog:
+                for title in entry.get("announcements_tracked", []):
+                    seen_titles.add(title.strip().lower())
+        except Exception:
+            existing_changelog = []
 
     for i, src in enumerate(sources, 1):
         name = src.get("name", "Unknown")
@@ -117,12 +128,21 @@ def sync():
                 print(f"    [!] Policy content mutation detected for: {name}")
                 changes_detected = True
 
-            # If it's an RSS feed, extract recent policy announcements
+            # If it's an RSS feed, extract only genuinely new policy announcements
             if src.get("rss_feed") and result.get("content"):
                 alerts = parse_rss_policy_alerts(result["content"])
                 if alerts:
-                    print(f"    Found {len(alerts)} relevant Google policy announcements.")
-                    new_alerts.extend(alerts[:2])
+                    fresh_alerts = [
+                        a for a in alerts
+                        if a.get("title", "").strip().lower() not in seen_titles
+                    ]
+                    if fresh_alerts:
+                        print(f"    Found {len(fresh_alerts)} NEW relevant Google policy announcements.")
+                        new_alerts.extend(fresh_alerts[:2])
+                        for a in fresh_alerts[:2]:
+                            seen_titles.add(a.get("title", "").strip().lower())
+                    else:
+                        print(f"    Found {len(alerts)} policy announcements (all already tracked).")
 
             src["last_hash"] = result["hash"]
             src["last_checked"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -155,11 +175,7 @@ def sync():
             json.dump(rules_data, f, indent=2)
 
         # Update changelog
-        if CHANGELOG_FILE.exists():
-            with open(CHANGELOG_FILE, "r", encoding="utf-8") as f:
-                changelog = json.load(f)
-        else:
-            changelog = []
+        changelog = existing_changelog if isinstance(existing_changelog, list) else []
 
         summary_text = "Automated sync detected updates across Google Publisher Policy endpoints."
         if new_alerts:

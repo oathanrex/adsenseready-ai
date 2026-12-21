@@ -1,7 +1,7 @@
 {
-  "version": "2026.11.3",
+  "version": "2026.12.0",
   "policy_year": 2026,
-  "last_updated": "2026-11-22T05:35:56.796848Z",
+  "last_updated": "2026-12-21T09:18:48.000000Z",
   "approval_threshold_score": 85,
   "strict_mode_threshold": 92,
   "pillars": {
@@ -31,7 +31,7 @@
         },
         {
           "id": "google_cookie_disclosure",
-          "name": "Google AdSense & DoubleClick DART Cookie Clause",
+          "name": "Google AdSense, DoubleClick DART & Universal Opt-Out (GPC/RDP) Clause",
           "severity": "BLOCKER",
           "points": 4,
           "required_keywords": [
@@ -39,9 +39,12 @@
             "adsense",
             "doubleclick",
             "interest-based advertising",
-            "opt-out"
+            "opt-out",
+            "global privacy control",
+            "gpc",
+            "restricted data processing"
           ],
-          "adsense_specific_requirement": "Mandatory clause informing visitors how to opt out of personalized advertising (e.g., aboutads.info or Google Ad Settings)."
+          "adsense_specific_requirement": "Mandatory clause informing visitors how to opt out of personalized advertising (e.g., aboutads.info or Google Ad Settings) and honoring applicable U.S. state Universal Opt-Out Mechanisms / Global Privacy Control (GPC) via Restricted Data Processing (RDP)."
         },
         {
           "id": "terms_of_service",
@@ -332,7 +335,15 @@
           "name": "Pre-Reserved Dimensions for Ad Units (CLS Prevention)",
           "severity": "MEDIUM",
           "points": 2,
-          "description": "Containers must prevent layout shifts when responsive ads load dynamically."
+          "description": "Containers must prevent layout shifts when responsive ads load dynamically. Video players and sticky ad units must keep controls visible and unobstructed."
+        },
+        {
+          "id": "video_inventory_compliance",
+          "name": "Video Inventory & Sticky Player Controls Compliance",
+          "severity": "MEDIUM",
+          "points": 0,
+          "advisory": true,
+          "description": "Late-2026 Google Video Inventory Restrictions: player controls (play, pause, mute, skip) must remain accessible and unobstructed unless hidden by explicit user interaction."
         }
       ]
     },

@@ -1,6 +1,6 @@
 {
-  "version": "2026.11.0",
-  "last_synced": "2026-11-22T05:35:56.796587Z",
+  "version": "2026.12.0",
+  "last_synced": "2026-12-21T09:18:48.000000Z",
   "sync_interval_days": 7,
   "sources": [
     {
@@ -58,6 +58,24 @@
       "critical_for_approval": true,
       "last_hash": "256f14b922e633ddab6cabb4b038434696d8c6f9d2ae0d50a5880b46ea122c9e",
       "last_checked": "2026-11-22T05:35:56.796578Z"
+    },
+    {
+      "id": "adsense_policy_changelog",
+      "name": "Google AdSense Policy Change Log",
+      "category": "policy_changelog",
+      "url": "https://support.google.com/adsense/answer/10502938#policy_changelog",
+      "critical_for_approval": true,
+      "last_hash": "",
+      "last_checked": ""
+    },
+    {
+      "id": "search_status_dashboard",
+      "name": "Google Search Status Dashboard (Core & Spam Updates)",
+      "category": "algorithm_updates",
+      "url": "https://status.search.google.com/",
+      "critical_for_approval": true,
+      "last_hash": "",
+      "last_checked": ""
     }
   ]
 }

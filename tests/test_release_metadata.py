@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 def test_pyproject_metadata_is_honest_and_current():
     content = (BASE_DIR / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'version = "2026.11.3"' in content
+    assert 'version = "2026.12.0"' in content
     assert "100%" not in content
     assert 'requires-python = ">=3.10"' in content
     assert 'license = "MIT"' in content

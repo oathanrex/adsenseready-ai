@@ -1,5 +1,25 @@
 [
   {
+    "version": "2026.12.0",
+    "date": "2026-12-21",
+    "author": "AdSenseReady-AI Policy Engine",
+    "summary": "Synced late-2026 Google AdSense & Search Central updates: U.S. State Privacy / Universal Opt-Out (GPC) & Restricted Data Processing (RDP), Dec 2026 Core (Dec 2-18) & Spam (Dec 8-9) updates, AdSense for Search (AFS) policy unification notice (effective Jan 17, 2027), Video Inventory Restrictions advisory, and official policy changelog/status dashboard tracking. Fixed duplicate RSS version-bump bug in scripts/sync_policies.py.",
+    "rules_updated": [
+      "legal_trust.google_cookie_disclosure",
+      "ad_layout_readiness.layout_shift_resilience",
+      "ad_layout_readiness.video_inventory_compliance",
+      "policy_sources.adsense_policy_changelog",
+      "policy_sources.search_status_dashboard"
+    ],
+    "announcements_tracked": [
+      "Google Search December 2026 Core Update (Dec 2 - Dec 18, 2026)",
+      "Google Search December 2026 Spam Update (Dec 8 - Dec 9, 2026)",
+      "U.S. State Privacy Laws: Universal Opt-Out Mechanisms (GPC) & Restricted Data Processing (RDP)",
+      "AdSense for Search (AFS) and Search ads policy unification (effective Jan 17, 2027)",
+      "Google Video Inventory Restrictions & accompanying content updates (late 2026)"
+    ]
+  },
+  {
     "version": "2026.11.3",
     "date": "2026-11-22",
     "author": "Dynamic PolicySync Engine",

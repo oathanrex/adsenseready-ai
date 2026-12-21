@@ -6,7 +6,7 @@
 [![CI Test Suite](https://github.com/oathanrex/adsenseready-ai/actions/workflows/test.yml/badge.svg)](https://github.com/oathanrex/adsenseready-ai/actions/workflows/test.yml)
 [![Python Versions](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
 [![Model Context Protocol](https://img.shields.io/badge/MCP-Compatible-purple.svg)](https://modelcontextprotocol.io/)
-[![Google Policies](https://img.shields.io/badge/Google%20Policy%20Sync-Live%20v2026.11.3-success.svg)]()
+[![Google Policies](https://img.shields.io/badge/Google%20Policy%20Sync-Live%20v2026.12.0-success.svg)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Curated by Oathan Rex](https://img.shields.io/badge/Author-Oathan%20Rex-0d6e52.svg)](https://github.com/oathanrex)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/oathanrex/adsenseready-ai/blob/main/CONTRIBUTING.md)
@@ -171,7 +171,7 @@ python -m src.cli --serve 8080
 # Open http://localhost:8080 in your browser for instant GUI auditing
 ```
 
-### 4. Run Built-In Benchmark Demo
+### 5. Run Built-In Benchmark Demo
 ```bash
 python -m src.cli --demo
 ```
