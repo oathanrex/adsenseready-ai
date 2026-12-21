@@ -59,9 +59,8 @@ Score: 98.7/100 · APPROVED_READY · 0 blockers
 
 ## ✅ Verified Proof
 
-- **Test Suite:** **30/30 tests passing** in CI (`python -m pytest -q`).
-- **Live Audits Verified:**
-  - `perspectivefix.app` (`--crawl-depth 15`): **98.7 / 100**, `0` blockers, accurately flagged missing `certified_cmp_presence`.
+- **Test Suite:** **42/42 tests passing** in CI (`python -m pytest -q`).
+- **Live Audit Verified:**
   - `python.org` (`--crawl-depth 5`): **74.8 / 100**, zero crashes, flagged expected generic gaps (no `ads.txt`, no AdSense script).
 
 ## 🌟 Overview & Problem Solved
@@ -233,7 +232,7 @@ python scripts/sync_policies.py
 
 ## 🧪 Testing & Verification
 
-Run the full automated test suite (30/30 tests passing):
+Run the full automated test suite (42/42 tests passing):
 ```bash
 python -m pytest tests/
 ```
