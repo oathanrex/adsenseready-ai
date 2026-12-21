@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.0",
+  "version": "2026.12.1",
   "policy_year": 2026,
-  "last_updated": "2026-12-21T09:18:48.000000Z",
+  "last_updated": "2026-12-21T09:50:50.599032Z",
   "approval_threshold_score": 85,
   "strict_mode_threshold": 92,
   "pillars": {

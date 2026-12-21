@@ -1,5 +1,17 @@
 [
   {
+    "version": "2026.12.1",
+    "date": "2026-12-21",
+    "author": "Dynamic PolicySync Engine",
+    "summary": "Automated sync detected updates across Google Publisher Policy endpoints. Latest: 'Build your audience and measure performance with new Search updates'",
+    "rules_updated": [
+      "synced_all_pillars"
+    ],
+    "announcements_tracked": [
+      "Build your audience and measure performance with new Search updates"
+    ]
+  },
+  {
     "version": "2026.12.0",
     "date": "2026-12-21",
     "author": "AdSenseReady-AI Policy Engine",
