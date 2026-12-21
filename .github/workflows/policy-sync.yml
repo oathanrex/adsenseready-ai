@@ -34,8 +34,8 @@ jobs:
       - name: Check for Policy Modifications
         id: git-check
         run: |
-          git status --porcelain policies/
-          if [ -n "$(git status --porcelain policies/)" ]; then
+          git status --porcelain policies/ pyproject.toml README.md
+          if [ -n "$(git status --porcelain policies/ pyproject.toml README.md)" ]; then
             echo "changes=true" >> $GITHUB_OUTPUT
           else
             echo "changes=false" >> $GITHUB_OUTPUT

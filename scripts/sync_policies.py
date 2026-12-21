@@ -10,6 +10,7 @@ and appends structured updates to `policies/changelog.json`.
 import sys
 import os
 import json
+import re
 import hashlib
 import xml.etree.ElementTree as ET
 import urllib.request
@@ -173,6 +174,36 @@ def sync():
 
         with open(RULES_FILE, "w", encoding="utf-8") as f:
             json.dump(rules_data, f, indent=2)
+
+        # Keep policy_sources.json version in sync
+        sources_data["version"] = new_version
+        with open(SOURCES_FILE, "w", encoding="utf-8") as f:
+            json.dump(sources_data, f, indent=2)
+
+        # Keep pyproject.toml version in sync (required by test_release_metadata.py)
+        pyproject_file = BASE_DIR / "pyproject.toml"
+        if pyproject_file.exists():
+            py_text = pyproject_file.read_text(encoding="utf-8")
+            updated_py = re.sub(
+                r'(?m)^version\s*=\s*"[^"]+"',
+                f'version = "{new_version}"',
+                py_text,
+                count=1
+            )
+            if updated_py != py_text:
+                pyproject_file.write_text(updated_py, encoding="utf-8")
+
+        # Keep README.md policy sync badge version in sync
+        readme_file = BASE_DIR / "README.md"
+        if readme_file.exists():
+            rm_text = readme_file.read_text(encoding="utf-8")
+            updated_rm = re.sub(
+                r"Google%20Policy%20Sync-Live%20v\d{4}\.\d+\.\d+",
+                f"Google%20Policy%20Sync-Live%20v{new_version}",
+                rm_text
+            )
+            if updated_rm != rm_text:
+                readme_file.write_text(updated_rm, encoding="utf-8")
 
         # Update changelog
         changelog = existing_changelog if isinstance(existing_changelog, list) else []

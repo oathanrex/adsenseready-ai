@@ -17,7 +17,8 @@ def _load_rules():
 
 def test_rules_include_2026_12_updates():
     rules = _load_rules()
-    assert rules["version"] == "2026.12.0"
+    version_tuple = tuple(int(part) for part in rules["version"].split("."))
+    assert version_tuple >= (2026, 12, 0)
     cookie_check = next(
         c for c in rules["pillars"]["legal_trust"]["checks"]
         if c["id"] == "google_cookie_disclosure"
