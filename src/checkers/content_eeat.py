@@ -191,6 +191,21 @@ class ContentEEATChecker:
             r"it is worth noting that",
             r"in summary, it's clear that"
         ]
+        # Dynamically load configured markers from policies/adsense_rules.json
+        for check_cfg in self.rules.get("checks", []):
+            if check_cfg.get("id") == "ai_filler_detection":
+                for marker in check_cfg.get("banned_ai_markers", []):
+                    escaped = re.escape(marker.strip().lower())
+                    if escaped and escaped not in ai_cliche_patterns:
+                        ai_cliche_patterns.append(escaped)
+                break
+
+        placeholder_pattern = re.compile(
+            r"(\[add (?:your )?(?:example|screenshot|image|stat|link)[^\]]*\]|"
+            r"\[insert [^\]]+\]|\btodo:\s|\bfixme:\s|\blorem ipsum\b|\bxx%)",
+            re.IGNORECASE
+        )
+        placeholders_found = []
 
         # Authority-domain outbound links and freshness-signal detection. These two
         # checks generalize the single biggest gaps found in a real-world manual
@@ -233,6 +248,10 @@ class ContentEEATChecker:
             for pattern in ai_cliche_patterns:
                 if re.search(pattern, lower_text):
                     ai_cliches_found.append(pattern)
+
+            # Check unfinished draft placeholders
+            for match in placeholder_pattern.findall(plain_text):
+                placeholders_found.append(match)
 
             # Check Headings
             h1_count = len(re.findall(r"<h1[^>]*>", html, re.IGNORECASE))
@@ -363,11 +382,26 @@ class ContentEEATChecker:
                 score=1.0,
                 max_score=4.0,
                 details=f"Heavy AI boilerplate markers detected across articles ({len(unique_cliches)} patterns found). High risk of unoriginal content flag.",
-                fix_recommendation="Heavily edit AI content to include original opinions, case studies, personal voice, and specialized insights.",
+                fix_recommendation="Heavily edit AI content to include original opinions, case studies, personal voice, and specialized insights. Tip: lint drafts with human-article-writer (check_article.py + check_claims.py).",
                 doc_url="https://developers.google.com/search/blog/2023/02/google-search-and-ai-content"
             ))
             pillar.earned_score += 1.0
         pillar.max_score += 4.0
+
+        # 4b. Advisory: Unfinished Draft Placeholders (non-scoring)
+        unique_placeholders = list(dict.fromkeys(p.strip() for p in placeholders_found))
+        if unique_placeholders:
+            pillar.checks.append(CheckResult(
+                id="unfinished_draft_placeholders",
+                name="Unfinished Draft Placeholders Detected",
+                status=CheckStatus.WARNING,
+                severity=Severity.HIGH,
+                score=0.0,
+                max_score=0.0,
+                details=f"Advisory: Published content contains unfinished placeholder text ({', '.join(unique_placeholders[:4])}). Strong 'Under Construction' / low-value signal.",
+                fix_recommendation="Remove all TODO/FIXME, lorem ipsum, XX%, and [ADD ...] / [insert ...] placeholders before requesting AdSense review.",
+                doc_url="https://support.google.com/adsense/answer/10502938"
+            ))
 
         # 5. Heading Hierarchy
         if headings_ok >= max(1, int(len(article_pages) * 0.7)):

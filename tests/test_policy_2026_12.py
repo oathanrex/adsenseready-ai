@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from src.checkers.ad_layout import AdLayoutChecker
+from src.checkers.content_eeat import ContentEEATChecker
 from src.checkers.legal_trust import LegalTrustChecker
 from src.models import CheckStatus
 
@@ -64,3 +65,20 @@ def test_video_inventory_compliance_advisory():
     check_warn = next(c for c in res_warn.checks if c.id == "video_inventory_compliance")
     assert check_warn.status == CheckStatus.WARNING
     assert check_warn.max_score == 0.0
+
+
+def test_content_eeat_loads_rules_ai_markers_and_flags_placeholders():
+    checker = ContentEEATChecker(_load_rules())
+    dirty_article = (
+        "<html><body><main><h1>Guide</h1><h2>Setup</h2>"
+        "<p>In today's digital world, look no further for a game-changer. "
+        "So there you have it. [ADD YOUR EXAMPLE] TODO: add real benchmark.</p>"
+        "</main></body></html>"
+    )
+    res = checker.run("https://example.com", dirty_article, {"https://example.com/guide": dirty_article})
+    ai_check = next(c for c in res.checks if c.id == "ai_filler_detection")
+    assert ai_check.status == CheckStatus.FAIL
+
+    placeholder_check = next(c for c in res.checks if c.id == "unfinished_draft_placeholders")
+    assert placeholder_check.status == CheckStatus.WARNING
+    assert placeholder_check.max_score == 0.0
