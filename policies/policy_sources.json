@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.0",
-  "last_synced": "2026-12-21T09:18:48.000000Z",
+  "version": "2026.12.1",
+  "last_synced": "2026-12-27T04:45:22.037345Z",
   "sync_interval_days": 7,
   "sources": [
     {
@@ -10,8 +10,8 @@
       "url": "https://support.google.com/adsense/answer/10502938",
       "rss_feed": "https://blog.google/products/ads-commerce/rss/",
       "critical_for_approval": true,
-      "last_hash": "9593ace6d09a28270eb70c9cb86be8dbb84d9a72b518097b230ec768956c813c",
-      "last_checked": "2026-11-22T05:35:54.844626Z"
+      "last_hash": "5971e79d2a0107f42872fd1f41c997c4e88720d9a4a95f0bf1d06b9483586b90",
+      "last_checked": "2026-12-27T04:45:20.693476Z"
     },
     {
       "id": "program_policies",
@@ -19,8 +19,8 @@
       "category": "account_eligibility",
       "url": "https://support.google.com/adsense/answer/48182",
       "critical_for_approval": true,
-      "last_hash": "444323904a70ac80ef68fcef288d66872880f915e3b73361560e740df7b2a378",
-      "last_checked": "2026-11-22T05:35:55.286470Z"
+      "last_hash": "bedf836b9077a15f6a27e740145043a1e1dd3cbfff106be333625be712c0ec04",
+      "last_checked": "2026-12-27T04:45:20.938759Z"
     },
     {
       "id": "search_essentials",
@@ -29,8 +29,8 @@
       "url": "https://developers.google.com/search/docs/essentials",
       "rss_feed": "https://blog.google/products/search/rss/",
       "critical_for_approval": true,
-      "last_hash": "74f9f5d5bb37a019946c0b997e0a64849001aac27a29e19516decd5dfe683e64",
-      "last_checked": "2026-11-22T05:35:55.531639Z"
+      "last_hash": "03af8010a11881022aee69071f466bec1b3e504a5e5284e7802c879f3938f8df",
+      "last_checked": "2026-12-27T04:45:21.055061Z"
     },
     {
       "id": "spam_policies",
@@ -38,8 +38,8 @@
       "category": "content_quality",
       "url": "https://developers.google.com/search/docs/essentials/spam-policies",
       "critical_for_approval": true,
-      "last_hash": "2aea37bc5f07db36c53e386b6fd1d6dbfa1356467d617b670bdd4267a18fd0bd",
-      "last_checked": "2026-11-22T05:35:56.153504Z"
+      "last_hash": "081897e9da8acfd33c38755b09cb3bd34788bf81ff898af4dd01e79ca9c1bc90",
+      "last_checked": "2026-12-27T04:45:21.346515Z"
     },
     {
       "id": "eu_consent_cmp",
@@ -47,8 +47,8 @@
       "category": "legal_privacy",
       "url": "https://support.google.com/adsense/answer/13554116",
       "critical_for_approval": true,
-      "last_hash": "4a2f52b703520c6c60ec59235bd2a907e021cef1dbbbf3ccc043204ee17d4abc",
-      "last_checked": "2026-11-22T05:35:56.393164Z"
+      "last_hash": "3098a48b0acb6fbac1d0fa620424f8b91af3712873454aa1e3a9ba3bcfef356e",
+      "last_checked": "2026-12-27T04:45:21.558063Z"
     },
     {
       "id": "ad_placement_policies",
@@ -56,8 +56,8 @@
       "category": "ux_placement",
       "url": "https://support.google.com/adsense/answer/1346295",
       "critical_for_approval": true,
-      "last_hash": "256f14b922e633ddab6cabb4b038434696d8c6f9d2ae0d50a5880b46ea122c9e",
-      "last_checked": "2026-11-22T05:35:56.796578Z"
+      "last_hash": "790cde935ad506b0e396d15521df29a7f4bd8393f15e176b2ad3069ed6329b90",
+      "last_checked": "2026-12-27T04:45:21.798570Z"
     },
     {
       "id": "adsense_policy_changelog",
@@ -65,8 +65,8 @@
       "category": "policy_changelog",
       "url": "https://support.google.com/adsense/answer/10502938#policy_changelog",
       "critical_for_approval": true,
-      "last_hash": "",
-      "last_checked": ""
+      "last_hash": "5bab8b6f948ba341090f970fc5116da00989794215c3ea3b98cd895efab5cff3",
+      "last_checked": "2026-12-27T04:45:22.009966Z"
     },
     {
       "id": "search_status_dashboard",
@@ -74,8 +74,8 @@
       "category": "algorithm_updates",
       "url": "https://status.search.google.com/",
       "critical_for_approval": true,
-      "last_hash": "",
-      "last_checked": ""
+      "last_hash": "a72969b11257f18af14e45b7586d8e869f86272f7f316fb472f1176214167317",
+      "last_checked": "2026-12-27T04:45:22.037333Z"
     }
   ]
 }
