@@ -17,6 +17,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src import __version__
 from src.auditor import AdSenseAuditor
 from src.reporter import AuditReporter
 from scripts.sync_policies import sync as sync_policies_func
@@ -68,8 +69,9 @@ Examples:
     )
 
     parser.add_argument("url", nargs="?", help="Target website URL to audit (e.g. https://example.com)")
+    parser.add_argument("--version", action="version", version=f"adsenseready-ai {__version__}")
     parser.add_argument("--format", choices=["terminal", "markdown", "json", "html"], default="terminal", help="Output format (default: terminal)")
-    parser.add_argument("--output", "-o", help="Optional output file path to write Markdown or JSON report")
+    parser.add_argument("--output", "-o", help="Optional output file path to write Markdown, HTML, or JSON report")
     parser.add_argument("--crawl-depth", type=int, default=15, help="Maximum number of pages to sample (default: 15)")
     parser.add_argument("--sync-policies", action="store_true", help="Sync local rules with live Google Publisher Policy updates")
     parser.add_argument("--demo", action="store_true", help="Run auditor on built-in mock demo sites (ready vs rejected)")
@@ -93,6 +95,14 @@ Examples:
     parser.add_argument(
         "--strict", action="store_true",
         help="Require the strict approval score from policies/adsense_rules.json (default: 92)"
+    )
+    parser.add_argument(
+        "--fail-under", type=float, default=None, metavar="SCORE",
+        help="Exit with status 2 if the normalized audit score is below SCORE (0-100)"
+    )
+    parser.add_argument(
+        "--exit-code", action="store_true",
+        help="Exit with status 2 if verdict is not APPROVED_READY or blockers exist (CI gate)"
     )
 
     args = parser.parse_args()
@@ -140,7 +150,8 @@ Examples:
         sys.exit(sync_policies_func())
 
     if args.demo:
-        run_demo(args.format, args.output, auditor=new_auditor())
+        report = run_demo(args.format, args.output, auditor=new_auditor())
+        enforce_ci_gate(report, args.fail_under, args.exit_code)
         return
 
     if not args.url:
@@ -151,6 +162,26 @@ Examples:
     print(f"[*] Crawling and auditing target site: {args.url} ...", file=sys.stderr if args.format == "json" and not args.output else sys.stdout)
     report = auditor.audit_site(args.url, max_crawl_pages=args.crawl_depth)
     emit_report(report, args.format, args.output)
+    enforce_ci_gate(report, args.fail_under, args.exit_code)
+
+
+def enforce_ci_gate(report, fail_under=None, exit_code=False):
+    """Exit with status 2 when CI thresholds or readiness gates fail."""
+    failed = False
+    if fail_under is not None and report.normalized_score < fail_under:
+        print(
+            f"[!] CI gate failed: score {report.normalized_score:.1f}/100 is below --fail-under {fail_under:.1f}",
+            file=sys.stderr,
+        )
+        failed = True
+    if exit_code and (report.verdict != "APPROVED_READY" or report.all_blockers):
+        print(
+            f"[!] CI gate failed: verdict={report.verdict}, blockers={len(report.all_blockers)}",
+            file=sys.stderr,
+        )
+        failed = True
+    if failed:
+        sys.exit(2)
 
 
 def emit_report(report, out_format="terminal", output_file=None):
@@ -166,7 +197,9 @@ def emit_report(report, out_format="terminal", output_file=None):
     label, fn = serializers[out_format]
     rendered = fn(report)
     if output_file:
-        with open(output_file, "w", encoding="utf-8") as f:
+        out_path = Path(output_file)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(out_path, "w", encoding="utf-8") as f:
             f.write(rendered)
         print(f"[✓] {label} report successfully written to {output_file}")
     else:
@@ -233,6 +266,7 @@ def run_demo(out_format="terminal", output_file=None, auditor=None):
     print("[*] Running demonstration audit on High-Quality Ready Site...", file=sys.stderr if out_format == "json" and not output_file else sys.stdout)
     report = auditor.audit_site("https://demotechjournal.com", mock_html=READY_SITE_HTML)
     emit_report(report, out_format, output_file)
+    return report
 
 
 if __name__ == "__main__":

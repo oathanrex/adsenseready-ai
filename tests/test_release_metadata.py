@@ -29,6 +29,11 @@ def test_publish_workflow_uses_trusted_publishing():
 
 def test_version_matches_policy_ruleset():
     import json
+    from src import __version__
+    from src.mcp_server import SERVER_INFO
+
     rules = json.loads((BASE_DIR / "policies/adsense_rules.json").read_text(encoding="utf-8"))
     pyproject = (BASE_DIR / "pyproject.toml").read_text(encoding="utf-8")
     assert f'version = "{rules["version"]}"' in pyproject
+    assert __version__ == rules["version"]
+    assert SERVER_INFO["version"] == rules["version"]

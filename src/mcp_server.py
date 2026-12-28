@@ -14,6 +14,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src import __version__
 from src.auditor import AdSenseAuditor
 from src.reporter import AuditReporter
 from scripts.sync_policies import sync as sync_policies_func
@@ -23,7 +24,7 @@ from src.checkers.app_evaluator import WebAppAdSenseEvaluator
 
 SERVER_INFO = {
     "name": "adsenseready-ai-mcp",
-    "version": "2026.11.1"
+    "version": __version__
 }
 
 TOOLS = [

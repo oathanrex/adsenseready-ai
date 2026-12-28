@@ -53,13 +53,13 @@ Score: 98.7/100 · APPROVED_READY · 0 blockers
 - **Bloggers & Publishers:** Catch missing policy disclosures, thin pages, and `noindex`/`hreflang` conflicts before reapplying.
 - **Agencies:** Batch-audit client sites via JSON output (`--format json`) and HTML reports.
 - **AI Agents (Claude / Cursor):** Run `audit_website` directly from your IDE via the built-in MCP server.
-- **Developers:** Gate deployments in CI with `--strict`, `--profile saas`, and custom `--threshold` rules.
+- **Developers:** Gate deployments in CI with `--strict`, `--fail-under 85`, `--exit-code`, `--profile saas`, and custom `--threshold` rules.
 
 ---
 
 ## ✅ Verified Proof
 
-- **Test Suite:** **42/42 tests passing** in CI (`python -m pytest -q`).
+- **Test Suite:** **44/44 tests passing** in CI (`python -m pytest -q`).
 - **Live Audit Verified:**
   - `python.org` (`--crawl-depth 5`): **74.8 / 100**, zero crashes, flagged expected generic gaps (no `ads.txt`, no AdSense script).
 

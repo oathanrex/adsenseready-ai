@@ -96,3 +96,64 @@ def test_mcp_server_keeps_stdout_pure_json_rpc_and_preserves_req_id(monkeypatch)
     assert r1["id"] == 1 and "capabilities" in r1["result"]
     assert r2["id"] == 2 and "Low Value Content" in r2["result"]["content"][0]["text"]
     assert r3["id"] == 99 and r3["error"]["code"] == -32603
+
+
+def test_cli_version_and_ci_gates():
+    res_ver = subprocess.run(
+        [sys.executable, "-m", "src.cli", "--version"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert res_ver.returncode == 0
+    assert "adsenseready-ai" in res_ver.stdout
+
+    res_pass = subprocess.run(
+        [sys.executable, "-m", "src.cli", "--demo", "--format", "json", "--fail-under", "50", "--exit-code"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert res_pass.returncode == 0
+
+    res_fail = subprocess.run(
+        [sys.executable, "-m", "src.cli", "--demo", "--format", "json", "--fail-under", "100"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert res_fail.returncode == 2
+    assert "CI gate failed" in res_fail.stderr
+
+
+def test_web_studio_health_and_api_ssrf_guard():
+    import threading
+    import urllib.error
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+    from src.server import AuditDashboardHandler
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), AuditDashboardHandler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=5) as resp:
+            assert resp.status == 200
+            data = json.loads(resp.read().decode("utf-8"))
+            assert data["status"] == "ok"
+            assert "blog" in data["profiles"]
+
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/api/audit?url=http://127.0.0.1:8080", timeout=5)
+            assert False, "Expected HTTP 400 for SSRF URL"
+        except urllib.error.HTTPError as exc:
+            assert exc.code == 400
+            err_body = json.loads(exc.read().decode("utf-8"))
+            assert "error" in err_body
+    finally:
+        srv.shutdown()
+        srv.server_close()

@@ -7,13 +7,14 @@ import html
 import sys
 import json
 import urllib.parse
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src import __version__
 from src.auditor import AdSenseAuditor, validate_public_http_url
 from src.profiles import PROFILES
 from src.reporter import AuditReporter
@@ -92,7 +93,7 @@ INDEX_HTML = """<!DOCTYPE html>
     <div class="card">
         <h1>🎯 AdSenseReady-AI</h1>
         <p>Enter your website URL to run a forensic 360° Google AdSense approval audit.</p>
-        <form action="/audit" method="GET">
+        <form action="/audit" method="GET" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Crawling & Auditing...';">
             <input type="url" name="url" placeholder="https://myblog.com" required autofocus>
             <select name="profile" aria-label="Audit profile">
                 <option value="blog">Blog / editorial (legacy defaults)</option>
@@ -111,6 +112,57 @@ INDEX_HTML = """<!DOCTYPE html>
 
 
 class AuditDashboardHandler(BaseHTTPRequestHandler):
+    def _send_json(self, status_code: int, payload: dict):
+        body = json.dumps(payload, indent=2).encode("utf-8")
+        self.send_response(status_code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _run_audit_from_query(self, qs, json_mode: bool):
+        url = qs.get("url", [""])[0].strip()
+        profile = qs.get("profile", ["blog"])[0].strip()
+        strict = qs.get("strict", ["false"])[0].strip().lower() in ("1", "true", "yes")
+        try:
+            crawl_depth = max(1, min(50, int(qs.get("crawl_depth", ["15"])[0])))
+        except ValueError:
+            crawl_depth = 15
+
+        if not url:
+            if json_mode:
+                self._send_json(400, {"error": "URL parameter required."})
+            else:
+                self.send_response(400)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(b"Error: URL parameter required.")
+            return None
+
+        if profile not in PROFILES:
+            if json_mode:
+                self._send_json(400, {"error": f"Invalid profile: {profile}"})
+            else:
+                self.send_response(400)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(f"<h2>Invalid Profile</h2><p>{html.escape(profile)}</p>".encode("utf-8"))
+            return None
+
+        target = url if url.startswith(("http://", "https://")) else f"https://{url}"
+        ok, reason = validate_public_http_url(target)
+        if not ok:
+            if json_mode:
+                self._send_json(400, {"error": reason or "Blocked URL"})
+            else:
+                self.send_response(400)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(f"<h2>Invalid Target URL</h2><p>{html.escape(reason or 'Blocked URL')}</p>".encode("utf-8"))
+            return None
+
+        auditor = AdSenseAuditor(profile=profile, strict=strict)
+        return auditor.audit_site(target, max_crawl_pages=crawl_depth)
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/":
@@ -118,53 +170,41 @@ class AuditDashboardHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
             self.wfile.write(INDEX_HTML.encode("utf-8"))
-        elif parsed.path == "/audit":
+        elif parsed.path == "/health":
+            self._send_json(200, {"status": "ok", "version": __version__, "profiles": sorted(PROFILES)})
+        elif parsed.path in ("/audit", "/api/audit"):
+            json_mode = parsed.path == "/api/audit"
             qs = urllib.parse.parse_qs(parsed.query)
-            url = qs.get("url", [""])[0].strip()
-            profile = qs.get("profile", ["blog"])[0].strip()
-            if not url:
-                self.send_response(400)
-                self.send_header("Content-Type", "text/plain; charset=utf-8")
-                self.end_headers()
-                self.wfile.write(b"Error: URL parameter required.")
-                return
-
-            if profile not in PROFILES:
-                self.send_response(400)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.end_headers()
-                self.wfile.write(f"<h2>Invalid Profile</h2><p>{html.escape(profile)}</p>".encode("utf-8"))
-                return
-
-            target = url if url.startswith(("http://", "https://")) else f"https://{url}"
-            ok, reason = validate_public_http_url(target)
-            if not ok:
-                self.send_response(400)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.end_headers()
-                self.wfile.write(f"<h2>Invalid Target URL</h2><p>{html.escape(reason or 'Blocked URL')}</p>".encode("utf-8"))
-                return
-
             try:
-                auditor = AdSenseAuditor(profile=profile)
-                report = auditor.audit_site(target)
-                html_report = AuditReporter.to_html(report)
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.end_headers()
-                self.wfile.write(html_report.encode("utf-8"))
+                report = self._run_audit_from_query(qs, json_mode=json_mode)
+                if report is None:
+                    return
+                if json_mode:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.end_headers()
+                    self.wfile.write(AuditReporter.to_json(report).encode("utf-8"))
+                else:
+                    html_report = AuditReporter.to_html(report)
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.end_headers()
+                    self.wfile.write(html_report.encode("utf-8"))
             except Exception as e:
-                self.send_response(500)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.end_headers()
-                self.wfile.write(f"<h2>Audit Error:</h2><p>{html.escape(str(e))}</p>".encode("utf-8"))
+                if json_mode:
+                    self._send_json(500, {"error": str(e)})
+                else:
+                    self.send_response(500)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.end_headers()
+                    self.wfile.write(f"<h2>Audit Error:</h2><p>{html.escape(str(e))}</p>".encode("utf-8"))
         else:
             self.send_response(404)
             self.end_headers()
 
 
 def start_server(port: int = 8080, host: str = "127.0.0.1"):
-    server = HTTPServer((host, port), AuditDashboardHandler)
+    server = ThreadingHTTPServer((host, port), AuditDashboardHandler)
     print("=" * 60)
     print(f" 🚀 AdSenseReady-AI Web Studio running at: http://{host}:{port}")
     print(" Press Ctrl+C to stop the server.")
